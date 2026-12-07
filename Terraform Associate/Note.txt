@@ -104,7 +104,7 @@ terraform cli:
     structure: terraform <subcommand> [options or flags]
         terraform plan -out=planfile
     Mapping the workflow to cmd:
-        Write(terraform fmt) > initialize(terraform init) > Plan(terraform plan) > Apply(terrafomrm apply) > Destroy(terraform destroy)
+        Write(terraform fmt) > initialize(terraform init) > Plan(terraform plan) > Apply(terraform apply) > Destroy(terraform destroy)
         subcommand:
             apply: Create or update infrastructure
             destroy: Delete Terraform-managed infrastructure
@@ -121,6 +121,227 @@ terraform cli:
         provide a way to pass Configuration settings and credentials
             without hardcoding into files.
         they increase security by keeping sensitive data like API keys out of .tf files.
+terraform blocks:
+    clear structure:
+        each component has specific purpose,
+        easy to organization and understand your configuration
+    flexible and modular:
+        don't need to use all components to build infra.
+    reusable patterns:
+        modular configurations, easy to maintain and scale.
+terrafor block types:
+    provider:
+        connect terraform to cloud Platform or services(aws, gcp, azure, VMware)
+        all provider config's informations:
+            Terraform registry: https://registry.terraform.io/
+        Provider ဆိုတာ Terraform နဲ့ Cloud Platform / Service တွေကြားမှာ ဆက်သွယ်ပေးတဲ့ Bridge
+        Alias
+            AWS Provider တစ်ခုထက်ပိုပြီး သုံးချင်တဲ့အခါ Alias ကို အသုံးပြု\
+                provider "aws" {
+                    alias  = "dev"
+                    region = "ap-southeast-1"
+                }
+                provider "aws" {
+                    alias  = "prod"
+                    region = "ap-northeast-1"
+                }
+        Provider Meta-Argument (provider):
+            Resource တစ်ခုချင်းစီမှာ ဘယ် Provider configuration ကို အသုံးပြုရမလဲဆိုတာ ပြန်သတ်မှတ်ပေးရပါတယ်။
+            အဲဒီအတွက် provider meta-argument ကို အသုံးပြုပါတယ်။
+                provider = PROVIDER_NAME.ALIAS:
+                provider = aws.dev
+                            │    │
+                            │    └── Alias
+                            └─────── Provider name
+                eg:
+                    resource "aws_s3_bucket" "dev_bucket" {
+                        provider = aws.dev
+                        bucket   = "my-company-dev-bucket-example"
+                    }
+                    resource "aws_s3_bucket" "prod_bucket" {
+                        provider = aws.prod
+                        bucket   = "my-company-prod-bucket-example"
+                    }
+        Default Provider:
+            provider "aws" {
+                region = "ap-southeast-1"
+            }
+            provider "aws" {
+                alias  = "prod"
+                region = "ap-northeast-1"
+            }
+            ဒီမှာ -
+                - ပထမ Provider မှာ Alias မရှိဘူး။
+                - ဒုတိယ Provider မှာ prod Alias ရှိတယ်။
+            ဒါကြောင့် ပထမ Provider က Default Provider ဖြစ်သွားပါတယ်။
+            အဲဒီအခါ Resource မှာ provider meta-argument မထည့်ထားရင် Default Provider ကို အသုံးပြု
+            Note:
+                Provider အားလုံးမှာ alias ထည့်ထားရင် Terraform က implicit empty default configuration တစ်ခု ဖန်တီးပေး
+                explicitly vs implicitly:
+                    Explicitly = ကိုယ်တိုင် တိတိကျကျ သတ်မှတ်ပြောထားခြင်း
+                        ကိုယ်လုပ်စေချင်တဲ့အရာကို ကိုယ်တိုင် ရှင်းရှင်းလင်းလင်း သတ်မှတ်ပေးတာပါ။
+                            ဥပမာ နေ့စဉ်ဘဝမှာ -
+                            - "ဒီနေ့ ည ၇ နာရီမှာ စားသောက်ဆိုင်သွားမယ်" လို့ တိတိကျကျ ပြောထားတယ်။
+                            - အချိန်ကို ကိုယ်တိုင် သတ်မှတ်ပေးထားတာဖြစ်လို့ Explicit ဖြစ်တယ်။
+                    Implicitly = တိုက်ရိုက်မသတ်မှတ်ထားပေမဲ့ အခြေအနေအရ အလိုအလျောက် နားလည်သတ်မှတ်ထားခြင်း
+                        Implicitly (အလိုအလျောက် သတ်မှတ်ခြင်း):
+                            ကိုယ်တိုင် တိုက်ရိုက် သတ်မှတ်မထားပေမဲ့ ရှိပြီးသား configuration သို့မဟုတ် default behavior အရ အလိုအလျောက် သတ်မှတ်ပေးတာပါ။
+                    DevOps မှာ တွေ့ရမယ့် ဥပမာများ
+                        English phrase	မြန်မာလို
+                        Explicitly define	ကိုယ်တိုင် တိတိကျကျ သတ်မှတ်သည်
+                        Explicitly specify	တိတိကျကျ ဖော်ပြသတ်မှတ်သည်
+                        Explicitly configure	ကိုယ်တိုင် configuration သတ်မှတ်သည်
+                        Implicitly defined	အလိုအလျောက် သတ်မှတ်ထားသည်
+                        Implicitly assigned	အလိုအလျောက် သတ်မှတ်ပေးထားသည်
+                        Implicit default	အလိုအလျောက် အသုံးပြုသော default
+            Use Cases:
+                Multi-Region	AWS Region မတူတဲ့နေရာတွေမှာ Resource တည်ဆောက်ခြင်း
+                Multi-Account	AWS Account မတူတာတွေကို Manage လုပ်ခြင်း
+                Multi-Environment	Dev, Staging, Production ခွဲခြားခြင်း
+                Disaster Recovery	Primary Region နဲ့ DR Region မှာ Resource ထားခြင်း
+                Multi-Cloud	AWS, Azure စတဲ့ Cloud Provider မတူတာတွေကို Manage လုပ်ခြင်း
+
+        complete eg:
+            terraform {
+                required_providers {
+                    aws = {
+                    source  = "hashicorp/aws"
+                    version = "~> 6.0"
+                    }
+                }
+            }
+            # Development Provider
+            provider "aws" {
+                alias  = "dev"
+                region = "ap-southeast-1"
+            }
+            # Production Provider
+            provider "aws" {
+                alias  = "prod"
+                region = "ap-northeast-1"
+            }
+            # Development S3 Bucket
+            resource "aws_s3_bucket" "dev_bucket" {
+                provider = aws.dev
+                bucket   = "my-company-dev-bucket-example"
+            }
+            # Production S3 Bucket
+            resource "aws_s3_bucket" "prod_bucket" {
+                provider = aws.prod
+                bucket   = "my-company-prod-bucket-example"
+            }
+
+    resource:
+        infra that terraform creates,updates,or deletes
+            core element in terraform(Terraform က create / manage လုပ်မယ့် actual infrastructure component)
+                အိမ်တစ်လုံးဆောက်မယ်ဆိုရင် နံရံ၊ အမိုး၊ အုတ်မြစ်တွေ လိုအပ်သလို Infrastructure တစ်ခုမှာလည်း Server, Network, Database, Storage တွေ လိုအပ်ပါတယ်။
+                Terraform မှာ အဲဒီ component တစ်ခုချင်းစီကို Resource လို့ခေါ်ပါတယ်။
+                Resource Block Structure
+                    အခြေခံ Syntax က—
+                    resource "RESOURCE_TYPE" "RESOURCE_NAME" {
+                        ARGUMENT_1 = VALUE
+                        ARGUMENT_2 = VALUE
+                    }
+                    ဥပမာ—
+                        resource "aws_s3_bucket" "demo" {
+                            bucket = "my-unique-s3-bucket-name"
+                        }
+
+                        ဒီမှာ အဓိက အပိုင်း ၃ ပိုင်း ရှိပါတယ်။
+                        Part	Example	Meaning
+                        Resource Type	aws_s3_bucket	ဘယ် infrastructure အမျိုးအစားလဲ
+                        Resource Name	demo	Terraform configuration ထဲက ကိုယ်ပေးထားတဲ့ label
+                        Arguments	bucket = "..."	Resource ကို ဘယ်လို configure လုပ်မလဲ
+
+                        အရေးကြီးတဲ့အချက်: demo ဆိုတာ AWS Console မှာ ပေါ်လာမယ့် Bucket Name မဟုတ်ပါဘူး။ Terraform configuration ထဲမှာပဲ အသုံးပြုတဲ့ local name ဖြစ်ပါတယ်။ 
+                        AWS မှာ ပေါ်လာမယ့် actual bucket name က bucket argument ရဲ့ value ဖြစ်ပါတယ်။
+                    Resource Type နဲ့ Resource Name ကွာခြားချက်:
+                        resource "aws_instance" "web" {
+                            ami           = "ami-example"
+                            instance_type = "t3.micro"
+                        }
+
+                        resource "aws_instance" "db" {
+                            ami           = "ami-example"
+                            instance_type = "t3.large"
+                        }
+                        aws_instance က Resource Type ဖြစ်လို့ နှစ်ခုလုံးတူပါတယ်။
+                        web နဲ့ db က Resource Name ဖြစ်လို့ မတူပါဘူး။
+                        web က Web Server အတွက်၊ db က Database Server အတွက် ဖြစ်ပါတယ်။
+                        မှတ်ရန်: Resource Type နဲ့ Name ကို ပေါင်းလိုက်ရင် Resource Address ရပါတယ်။
+                            aws_instance.web
+                            aws_instance.db
+                    Resource Arguments:
+                        Resource block ထဲက configuration settings တွေကို Arguments လို့ခေါ်ပါတယ်။
+                            ဥပမာ EC2 instance ဖန်တီးမယ်ဆိုရင်—
+                            - ami — ဘယ် OS image ကိုသုံးမလဲ။
+                            - instance_type — ဘယ်လောက် performance ရှိတဲ့ instance လဲ။
+                            - subnet_id — ဘယ် subnet ထဲမှာ ထားမလဲ။
+                            - tags — Resource ကို ဘယ်လို label သတ်မှတ်မလဲ။
+                        Resource Type တစ်ခုစီမှာ အသုံးပြုနိုင်တဲ့ arguments တွေ မတူပါဘူး။ 
+                        အချို့က Required ဖြစ်ပြီး အချို့က Optional ဖြစ်ပါတယ်။ ဘယ် argument တွေ လိုအပ်သလဲဆိုတာ Provider Documentation မှာ စစ်ရပါတယ်
+                    Resource Reference:
+                        Terraform မှာ Resource တစ်ခုက တခြား Resource တစ်ခုရဲ့ information ကို reference လုပ်နိုင်
+                        အခြေခံ Syntax—
+                            RESOURCE_TYPE.RESOURCE_NAME.ATTRIBUTE
+                        eg:
+                            resource "aws_s3_bucket" "demo" {
+                                bucket = var.bucket_name
+                            }
+
+                            resource "aws_s3_bucket_public_access_block" "demo" {
+                                bucket = aws_s3_bucket.demo.id
+
+                                block_public_acls       = true
+                                block_public_policy     = true
+                                ignore_public_acls      = true
+                                restrict_public_buckets = true
+                            }
+                            ဒီမှာ— bucket = aws_s3_bucket.demo.id
+                                Part	Meaning
+                                aws_s3_bucket	Resource Type
+                                demo	Resource Name
+                                id	Resource ရဲ့ Attribute
+                            အဓိပ္ပာယ်က—
+                                "Public Access Block အတွက် Bucket ID ကို ကိုယ်တိုင်ရေးမထည့်ဘဲ အပေါ်က S3 Bucket Resource ကနေ ယူသုံးပါ" ဆိုတာပါ။
+                                ဒါက hardcode လုပ်တာထက် ပိုကောင်းပါတယ်။ Bucket name ပြောင်းသွားရင်လည်း reference က အလိုအလျောက် လိုက်ပြောင်းပေးပါတယ်။
+                    Implicit Dependency:
+                        အပေါ်က example မှာ—
+                            bucket = aws_s3_bucket.demo.id
+                        ဆိုပြီး S3 Bucket ကို reference လုပ်ထားတာကြောင့် Terraform က dependency ရှိတယ်ဆိုတာ သိပါတယ်။
+                        ဒါကို Implicit Dependency လို့ခေါ်ပါတယ်။
+                            Terraform automatically understands the order
+                                    S3 Bucket
+                                    aws_s3_bucket.demo
+
+                                    Implicit Dependency
+
+                                    Public Access Block
+                                    aws_s3_bucket_public_access_block.demo
+                                Bucket ကို အရင် create လုပ်ပြီးမှ Public Access Block ကို configure လုပ်မယ်။
+                                Terraform က dependency ကို သိတဲ့အတွက် Resource တွေကို မှန်ကန်တဲ့အစီအစဉ်နဲ့ create လုပ်ပေးပါတယ်။ Destroy လုပ်တဲ့အခါမှာတော့ ပြောင်းပြန်အစီအစဉ်နဲ့ ဖျက်ပေးပါတယ်။
+                    Resource Name Naming Convention:
+                        - Letter သို့မဟုတ် underscore (_) နဲ့ စရမယ်။
+                        - Letters, digits, underscores (_), dashes (-) ပဲ အသုံးပြုနိုင်တယ်။
+                        - Lowercase + snake_case ကို အသုံးပြုတာ အဆင်ပြေတယ်။
+                        - Resource ရဲ့ ရည်ရွယ်ချက်ကို ဖော်ပြနိုင်တဲ့ meaningful name ပေးသင့်တယ်။
+                        ဥပမာ—
+                            Good names	Avoid
+                            web_server	abc
+                            prod_database	test123xyz
+                            dev_bucket	my_resource_1
+    data:
+        retrieve information about existing resources
+    variable:
+        make code reusable by defining values
+    output:
+        display or share essential information about resource after deployment
+    terraform:
+        define specific settings or resources in configuration
+    module:
+        reusable configuration that group related resources
+    import:
+        pull in existing resources into terraform management.
 Note:
     .terraform.lock.hcl file:
         lock the provider versions to ensure consistency across team members and environments.
@@ -131,5 +352,40 @@ Note:
         you must fix the issue and re-run apply.
     when ask confirmation: 'yes' on terraform apply/destroy cmd:
         type: exactly 'yes' not 'Yes'/'YES'/other characters.
-    
+    TF_LOG environment variable:
+        control: the verbosity level of Terraform's logging output for debugging purposes.
+            Debugging လုပ်တဲ့အခါ Terraform က log တွေကို ဘယ်လောက်အသေးစိတ် ဖော်ပြမလဲဆိုတဲ့ 
+            အသေးစိတ်အဆင့် (verbosity level) ကို ထိန်းချုပ်ပေးတယ်။
+        Terraform ကို run လိုက်တဲ့အခါ ပုံမှန်အားဖြင့် command output တွေကိုပဲ မြင်ရတယ်။
+            ဥပမာ - terraform apply
+
+        ဒါပေမဲ့ error ဖြစ်တဲ့အခါ ဘာကြောင့်ဖြစ်တာလဲ၊ Terraform က နောက်ကွယ်မှာ ဘာလုပ်နေတာလဲဆိုတာ သိဖို့ log တွေကို
+        အသေးစိတ်ကြည့်ဖို့လိုတယ်။
+
+        အဲဒီအခါ TF_LOG ကို အသုံးပြုတယ်။
+        Log level တွေ
+        Level	အဓိပ္ပာယ်	အသေးစိတ်
+        TRACE	အလွန်အသေးစိတ် log	အများဆုံး
+        DEBUG	Debugging အတွက် အသေးစိတ်	များ
+        INFO	ပုံမှန် information	အလယ်အလတ်
+        WARN	သတိပေးချက်များ	နည်း
+        ERROR	Error များ	အနည်းဆုံး
+
+        Exam မှာ TF_LOG က TRACE, DEBUG, INFO, WARN, ERROR စတဲ့ level တွေကို support လုပ်တယ်ဆိုတာ မှတ်ထားပါ။
+        လက်တွေ့အသုံးပြုပုံ (Windows PowerShell)
+            Debug log ကို enable လုပ်ဖို့ -
+                $env:TF_LOG = "DEBUG"
+                terraform plan
+            Terraform က debugging အတွက် ပိုမိုအသေးစိတ် log တွေ ထုတ်ပေးပါလိမ့်မယ်။
+            Log ကို ပိတ်ချင်ရင် -
+                $env:TF_LOG = "OFF"
+            Terraform log တွေကို file ထဲမှာ သိမ်းချင်ရင် -
+                $env:TF_LOG = "DEBUG"
+                $env:TF_LOG_PATH = "terraform.log"
+                terraform plan
+    Command	ဘာကိုပြလဲ
+        terraform state list	Terraform Resource Addresses
+        terraform state show	Resource ရဲ့ State Details
+        terraform output	Output Values
+        aws s3 ls	AWS S3 Buckets
 
