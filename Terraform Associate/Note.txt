@@ -17,6 +17,11 @@ Study Plan:
     70% Hands-On Practice, 30% Theory.
     You cannot learn Terraform by reading alone!
 Introduction:
+    Installation:
+            Download zip: https://developer.hashicorp.com/terraform/install
+            <or> 
+            Install with winget cmd: winget install -e --id HashiCorp.Terraform --version 1.12.2
+            uninstall with winget: winget uninstall -e --id HashiCorp.Terraform
 HCL:
     HashiCory Configuration language(HCL)
     declarative language
@@ -332,6 +337,55 @@ terrafor block types:
                             dev_bucket	my_resource_1
     data:
         retrieve information about existing resources
+            ဥပမာ လုပ်ငန်းတစ်ခုမှာ—
+                - AWS VPC ရှိပြီးသား။
+                - အဲဒီ VPC ထဲမှာ Subnet အသစ်တစ်ခု ဖန်တီးချင်တယ်။
+                - Subnet ဖန်တီးဖို့ VPC ID လိုတယ်။
+                ဒီအခါ VPC ID ကို ကိုယ်တိုင် copy/paste မလုပ်ဘဲ Data Block နဲ့ ရှာယူနိုင်ပါတယ်။
+                Resource Block vs Data Block
+                Comparison	Resource Block	Data Block
+                Keyword	resource	data
+                Purpose	Create / Manage	Read / Query
+                Infrastructure	New resource or managed resource	Existing information lookup
+                Example	Create S3 Bucket	Find existing VPC
+                Terraform reference	aws_s3_bucket.demo.id	data.aws_vpc.prod.id
+            Structure:
+                data "DATA_SOURCE_TYPE" "LOCAL_NAME" {
+                    ARGUMENT = VALUE
+                }
+                ဥပမာ AWS ရဲ့ VPC တစ်ခုကို ရှာမယ်ဆိုရင်—
+                    data "aws_vpc" "prod" {
+                        filter {
+                            name   = "tag:Name"
+                            values = ["prd-vpc"]
+                        }
+                    }
+
+                    ဒီမှာ—
+                        Part	Example	Meaning
+                        Keyword	data	Data source ကို အသုံးပြုမယ်
+                        Data Source Type	aws_vpc	AWS VPC information ကို ရှာမယ်
+                        Local Name	prod	Terraform ထဲမှာ ကိုယ်ပေးတဲ့ label
+                        Argument	filter	ဘယ် VPC ကို ရှာမလဲ သတ်မှတ်ခြင်း
+            Reference Data Block Attributes:
+                Data Block က information ရလာတဲ့အခါ အဲဒီ information တွေကို Attributes လို့ခေါ်
+                reference syntax:
+                    data.DATA_SOURCE_TYPE.LOCAL_NAME.ATTRIBUTE
+                eg:
+                    data.aws_vpc.prod.id
+                    data.aws_vpc.prod.arn
+                    data.aws_vpc.prod.cidr_block
+                    data.aws_vpc.prod.owner_id
+
+            Note:
+                resource block က infrastructure အသစ်ကို Create / Manage လုပ်တယ်။
+                data block က ရှိပြီးသား infrastructure ကို Read / Query လုပ်တယ်။
+                Data Block က—
+                    - VPC အသစ် မဖန်တီးပါဘူး။
+                    - ရှိပြီးသား VPC ကို မဖျက်ပါဘူး။
+                    - VPC ရဲ့ information ကို ဖတ်ယူပါတယ်။
+                    - ရလာတဲ့ information ကို တခြား Resource တွေမှာ အသုံးပြုနိုင်ပါတယ်။
+                    ဒါကြောင့် ဒီ Lab အတွက် terraform destroy လုပ်ရင်လည်း Data Block က ရှာထားတဲ့ မူရင်း VPC ကို မဖျက်ပါဘူး။
         lab:
             Step 1 — Check existing VPC
                 cmd:
@@ -413,6 +467,119 @@ terrafor block types:
                     number	2
                     bool	true
                     list(string)	["dev", "qa", "prod"]
+            variable types:
+                Primitive Types — string, number, bool
+                    String
+                        string ဆိုတာ text / character တွေကို သိမ်းဖို့ သုံးပါတယ်။
+                        double quotes " " ထဲမှာ ရေး
+                    Number
+                        number ဆိုတာ ကိန်းဂဏန်းတွေကို သိမ်းဖို့ သုံးပါတယ်။ Integer နဲ့ floating-point နှစ်မျိုးလုံး ပါဝင်ပါတယ်။
+                    Bool (Boolean)
+                        bool ဆိုတာ true သို့မဟုတ် false နှစ်မျိုးပဲ
+                        သတိပြုရန်: true နဲ့ false ကို quotes မထည့်ရပါဘူး။ "true" ဆိုရင် String ဖြစ်သွားပါတယ်။
+                Complex Types — list, map, set
+                    List
+                        list ဆိုတာ value အများကြီးကို အစီအစဉ်တကျ (ordered sequence) သိမ်းထားနိုင်တဲ့ collection
+                        List ထဲက value တစ်ခုချင်းကို index နဲ့ ပြန်ယူနိုင်
+                    Map
+                        map ဆိုတာ value တွေကို key-value pairs အနေနဲ့ သိမ်းထားတဲ့ collection
+                    Set
+                        set ကလည်း value အများကြီး သိမ်းနိုင်ပါတယ်။ ဒါပေမဲ့ List နဲ့ အဓိကကွာခြားချက်က -
+                        - Duplicate values မရှိရပါဘူး။
+                        - Order ကို အားကိုးလို့မရပါဘူး။
+                        - Index နဲ့ individual element ကို တိုက်ရိုက် access မလုပ်နိုင်ပါဘူး။
+                        Set ကို အသုံးပြုတဲ့အခါ duplicate value တွေကို ဖယ်ရှားပေးပါတယ်။
+                        ဥပမာ input မှာ -
+                            toset(["subnet-a", "subnet-b", "subnet-a"])
+                        Set အဖြစ် ပြောင်းလိုက်ရင် unique values နှစ်ခုပဲ ကျန်ပါမယ်။
+                        Set ရဲ့ value ကို var.allowed_subnet_ids[0] လို index နဲ့ ယူလို့မရပါဘူး။ လိုအပ်ရင် tolist() နဲ့ List အဖြစ် ပြောင်းနိုင်ပါတယ်။
+                    +------------------+-------------+-------------+-------------+
+                    | Feature          | List        | Map         | Set         |
+                    +------------------+-------------+-------------+-------------+
+                    | Multiple values  | Yes         | Yes         | Yes         |
+                    | Order            | Ordered     | Unordered   | Unordered   |
+                    | Duplicate values | Allowed     | Unique keys | Not allowed|
+                    | Access           | Index       | Key         | No index    |
+                    | Example          | ["dev",     | {env="dev"} | toset([...])|
+                    |                  |  "prod"]    |             |             |
+                    +------------------+-------------+-------------+-------------+
+                    - List = အစီအစဉ်လိုက် သိမ်းမယ်။
+                    - Map = နာမည်တပ်ပြီး သိမ်းမယ်။
+                    - Set = Duplicate မရှိတဲ့ values တွေ သိမ်းမယ်။
+            Four methods of variable assignment
+                1. Variable Defaults
+                    inside the variable block
+                        Use cases:
+                        - Development defaults
+                        - Local testing
+                        - Providing a sensible starting value
+                        - Documentation
+                        Important: Don't put sensitive values such as API keys or credentials in default values.
+                2. Environment Variables
+                    start with: TF_VAR_
+                        example, your variable is:
+                            variable "aws_region" {
+                                type    = string
+                                default = "ap-northeast-1"
+                            }
+                        On Windows PowerShell: $env:TF_VAR_aws_region = "us-east-1"
+
+                        Then run: terraform plan
+
+                        Terraform will use us-east-1 instead of the default.
+
+                        To remove the environment variable:
+                            Remove-Item Env:TF_VAR_aws_region
+                        Use cases:
+                            - CI/CD pipelines
+                            - Temporary session configuration
+                            - Injecting sensitive values without writing them directly into .tf files
+                        Note: Environment variables help keep secrets out of source code, but they are not automatically a complete secrets-management solution.
+                3. Terraform Variable Files (.tfvars)
+                    .tfvars file stores variable values separately from your main Terraform configuration.
+                        eg: dev.tfvars, prod.tfvars
+                            can select the environment when running Terraform:
+                                terraform plan -var-file="dev.tfvars"
+                            This allows you to reuse the same Terraform configuration for different environments.
+                            Important: Files containing secrets should be excluded from Git using .gitignore. 
+                            Non-sensitive environment configuration files can be committed when appropriate.
+                        Terraform does not automatically load every file ending in .tfvars.
+                            It automatically loads:
+                            terraform.tfvars
+                            terraform.tfvars.json
+                            *.auto.tfvars
+                            *.auto.tfvars.json
+
+                        Other files, such as dev.tfvars and prod.tfvars, must be specified with -var-file.
+                        For example:
+                            terraform plan -var-file="dev.tfvars"
+                4. Command Line Flags (-var)
+                    can pass variable values directly when running Terraform commands.
+                    eg: terraform plan -var="aws_region=us-east-1"
+                    Use cases:
+                        - Quick testing
+                        - Troubleshooting
+                        - Temporary configuration changes
+                        - Overriding existing values without modifying files
+                    For example, you could temporarily test a different AWS region without changing variables.tf.
+            Order of Precedence
+                this hierarchy from highest priority to lowest priority:
+                    +------+-------------------------------+
+                    | Rank | Variable Assignment Method    |
+                    +------+-------------------------------+
+                    |  1   | Command Line (-var, -var-file) |
+                    |  2   | *.auto.tfvars files            |
+                    |  3   | Regular .tfvars files          |
+                    |  4   | Environment Variables          |
+                    |  5   | Variable Block Defaults        |
+                    +------+-------------------------------+
+                    For example:
+                        Default              = ap-northeast-1
+                        Environment Variable = ap-southeast-1
+                        dev.tfvars           = eu-west-1
+                        Command Line         = us-east-1
+
+                        Final Value          = us-east-1
     output:
         display or share essential information about resource after deployment
     terraform:
