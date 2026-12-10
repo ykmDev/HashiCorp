@@ -332,8 +332,87 @@ terrafor block types:
                             dev_bucket	my_resource_1
     data:
         retrieve information about existing resources
+        lab:
+            Step 1 — Check existing VPC
+                cmd:
+                    aws ec2 describe-vpcs `
+                    --region ap-northeast-1 `
+                    --query "Vpcs[*].[VpcId,CidrBlock,IsDefault]" `
+                    --output table
+                IsDefault = True ဖြစ်တဲ့ VPC ကို ရှာ
     variable:
-        make code reusable by defining values
+        make code reusable by defining values.
+            Dev, QA, Production environment တွေကို Terraform code တစ်ခုတည်းနဲ့ manage လုပ်နိုင်ဖို့ အသုံးပြု
+            Terraform Variable ဆိုတာ Terraform configuration ထဲကို ပြင်ပကနေ value ထည့်ပေးနိုင်တဲ့ input parameter တစ်ခုပါ။
+                ဥပမာ — AWS region ကို code ထဲမှာ တိုက်ရိုက်ရေးထားမယ်ဆိုရင် -
+                    provider "aws" {
+                        region = "ap-northeast-1"
+                    }
+
+
+                Region ပြောင်းချင်တိုင်း code ကို ပြင်ရပါမယ်။
+
+                Variable သုံးလိုက်ရင် -
+                    variable "aws_region" {
+                        description = "AWS region for deployment"
+                        type        = string
+                        default     = "ap-northeast-1"
+                    }
+
+                    provider "aws" {
+                        region = var.aws_region
+                    }
+                ဒီမှာ var.aws_region က variable ထဲက value ကို ပြန်ယူသုံးတာပါ။
+                ဥပမာ -
+                    - DEV မှာ small EC2 instance သုံးမယ်။
+                    - QA မှာ medium EC2 instance သုံးမယ်။
+                    - PROD မှာ large EC2 instance နဲ့ redundancy ပိုများအောင် လုပ်မယ်။
+                Code သုံးစုံ copy လုပ်စရာမလိုပါဘူး။ Variable value ပဲ ပြောင်းပေးရပါတယ်။
+                ဒီနည်းလမ်းက DRY — Don't Repeat Yourself principle နဲ့ကိုက်ညီပါတယ်။
+            Structure:
+                variable "VARIABLE_NAME" {
+                    description = "Description of the variable"
+                    type        = string
+                    default     = "some-value"
+                }
+                    Component	အဓိပ္ပာယ်
+                    variable "name"	Variable ရဲ့ name
+                    description	Variable ရဲ့ ရည်ရွယ်ချက်
+                    type	ဘယ် data type လဲ
+                    default	Value မပေးရင် သုံးမယ့် default value
+                description, type, default တို့ဟာ optional ဖြစ်ပါတယ်။ 
+                ဒါပေမဲ့ လက်တွေ့ project တွေမှာ description နဲ့ type ကို ရှင်းရှင်းလင်းလင်း သတ်မှတ်ထားတာ ပိုကောင်း
+            Variable ကို ဘယ်လို reference လုပ်မလဲ?
+                var. prefix ကို သုံး: var.aws_region
+                eg:
+                    variable "bucket_name" {
+                        description = "Name of the S3 bucket"
+                        type        = string
+                        default     = "my-terraform-demo-bucket"
+                    }
+
+                    resource "aws_s3_bucket" "demo" {
+                        bucket = var.bucket_name
+                    }
+            String နဲ့ List of Strings:
+                list:
+                    variable "vsphere_datacenter" {
+                        description = "Name of the vSphere data center"
+                        type        = string
+                        default     = "Tokyo-Datacenter"
+                    }
+                List of Strings:
+                    variable "network_names" {
+                        description = "List of network names"
+                        type        = list(string)
+                        default     = ["VM Network", "Managed Network"]
+                    }
+                    list(string) ဆိုတာ String value အများကြီးပါတဲ့ list
+                    Type	Example value
+                    string	"Tokyo"
+                    number	2
+                    bool	true
+                    list(string)	["dev", "qa", "prod"]
     output:
         display or share essential information about resource after deployment
     terraform:
